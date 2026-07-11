@@ -1,0 +1,499 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" />
+              <xsd:attribute name="xml:space" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">text/microsoft-resx</resheader>
+  <resheader name="version">2.0</resheader>
+  <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</resheader>
+  <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>OneSMonitor — 1C Clusters Monitoring</value>
+  </data>
+  <data name="TabOverview" xml:space="preserve">
+    <value>Overview</value>
+  </data>
+  <data name="TabServers" xml:space="preserve">
+    <value>Servers</value>
+  </data>
+  <data name="TabDatabases" xml:space="preserve">
+    <value>Databases</value>
+  </data>
+  <data name="TabServices" xml:space="preserve">
+    <value>Services</value>
+  </data>
+  <data name="TabProcesses" xml:space="preserve">
+    <value>Processes</value>
+  </data>
+  <data name="TabSessions" xml:space="preserve">
+    <value>Sessions</value>
+  </data>
+  <data name="TabLicenses" xml:space="preserve">
+    <value>Licenses</value>
+  </data>
+  <data name="TabMonitor" xml:space="preserve">
+    <value>Monitor</value>
+  </data>
+  <data name="TabZabbix" xml:space="preserve">
+    <value>Zabbix</value>
+  </data>
+  <data name="TabLogs" xml:space="preserve">
+    <value>Logs</value>
+  </data>
+  <data name="TabLicenseServers" xml:space="preserve">
+    <value>License Servers</value>
+  </data>
+  <data name="TabTopology" xml:space="preserve">
+    <value>Topology</value>
+  </data>
+  <data name="TabAudit" xml:space="preserve">
+    <value>Audit</value>
+  </data>
+  <data name="TabRas" xml:space="preserve">
+    <value>RAS</value>
+  </data>
+  <data name="TabTerminal" xml:space="preserve">
+    <value>Terminal</value>
+  </data>
+  <data name="HealthScore" xml:space="preserve">
+    <value>Health Score</value>
+  </data>
+  <data name="SearchPlaceholder" xml:space="preserve">
+    <value>Search...</value>
+  </data>
+  <data name="ExportCSV" xml:space="preserve">
+    <value>Export CSV</value>
+  </data>
+  <data name="ExportExcel" xml:space="preserve">
+    <value>Export Excel</value>
+  </data>
+  <data name="RestartService" xml:space="preserve">
+    <value>Restart Service</value>
+  </data>
+  <data name="KillSession" xml:space="preserve">
+    <value>Kill Session</value>
+  </data>
+  <data name="BlockSessions" xml:space="preserve">
+    <value>Block Sessions</value>
+  </data>
+  <data name="UnblockSessions" xml:space="preserve">
+    <value>Unblock Sessions</value>
+  </data>
+  <data name="Loading" xml:space="preserve">
+    <value>Loading...</value>
+  </data>
+  <data name="ErrorOccurred" xml:space="preserve">
+    <value>An error occurred</value>
+  </data>
+  <data name="NoData" xml:space="preserve">
+    <value>No data</value>
+  </data>
+  <data name="LastUpdate" xml:space="preserve">
+    <value>Last update</value>
+  </data>
+  <data name="Connected" xml:space="preserve">
+    <value>Connected</value>
+  </data>
+  <data name="Disconnected" xml:space="preserve">
+    <value>Disconnected</value>
+  </data>
+  <data name="LoginTitle" xml:space="preserve">
+    <value>Sign In</value>
+  </data>
+  <data name="LoginButton" xml:space="preserve">
+    <value>Sign In</value>
+  </data>
+  <data name="LogoutButton" xml:space="preserve">
+    <value>Sign Out</value>
+  </data>
+  <data name="Username" xml:space="preserve">
+    <value>Username</value>
+  </data>
+  <data name="Password" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="ServerColumn" xml:space="preserve">
+    <value>Server</value>
+  </data>
+  <data name="NameColumn" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="StatusColumn" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="ActionsColumn" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="SessionsColumn" xml:space="preserve">
+    <value>Sessions</value>
+  </data>
+  <data name="MemoryColumn" xml:space="preserve">
+    <value>Memory</value>
+  </data>
+  <data name="DurationColumn" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="UserColumn" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="HostColumn" xml:space="preserve">
+    <value>Host</value>
+  </data>
+  <data name="AppColumn" xml:space="preserve">
+    <value>Application</value>
+  </data>
+  <data name="ClusterColumn" xml:space="preserve">
+    <value>Cluster</value>
+  </data>
+  <data name="EnvironmentColumn" xml:space="preserve">
+    <value>Environment</value>
+  </data>
+  <data name="PidColumn" xml:space="preserve">
+    <value>PID</value>
+  </data>
+  <data name="ConnectionsColumn" xml:space="preserve">
+    <value>Connections</value>
+  </data>
+  <data name="CapacityColumn" xml:space="preserve">
+    <value>Capacity</value>
+  </data>
+  <data name="RunningColumn" xml:space="preserve">
+    <value>Running</value>
+  </data>
+  <data name="EnabledColumn" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="FailCountColumn" xml:space="preserve">
+    <value>Fail Count</value>
+  </data>
+  <data name="StartedAtColumn" xml:space="preserve">
+    <value>Started At</value>
+  </data>
+  <data name="LastActiveColumn" xml:space="preserve">
+    <value>Last Active</value>
+  </data>
+  <data name="DbColumn" xml:space="preserve">
+    <value>DBMS</value>
+  </data>
+  <data name="DbServerColumn" xml:space="preserve">
+    <value>DB Server</value>
+  </data>
+  <data name="DbNameColumn" xml:space="preserve">
+    <value>Database</value>
+  </data>
+  <data name="SessionsDenyColumn" xml:space="preserve">
+    <value>Sessions Deny</value>
+  </data>
+  <data name="JobsDenyColumn" xml:space="preserve">
+    <value>Jobs Deny</value>
+  </data>
+  <data name="ObjectColumn" xml:space="preserve">
+    <value>Object</value>
+  </data>
+  <data name="LockedAtColumn" xml:space="preserve">
+    <value>Locked At</value>
+  </data>
+  <data name="StateColumn" xml:space="preserve">
+    <value>State</value>
+  </data>
+  <data name="ServiceNameColumn" xml:space="preserve">
+    <value>Service</value>
+  </data>
+  <data name="DisplayNameColumn" xml:space="preserve">
+    <value>Display Name</value>
+  </data>
+  <data name="PathColumn" xml:space="preserve">
+    <value>Path</value>
+  </data>
+  <data name="RestartHistory" xml:space="preserve">
+    <value>Restart History</value>
+  </data>
+  <data name="ClearLogs" xml:space="preserve">
+    <value>Clear Logs</value>
+  </data>
+  <data name="ConfirmAction" xml:space="preserve">
+    <value>Confirm Action</value>
+  </data>
+  <data name="ConfirmDeleteSession" xml:space="preserve">
+    <value>Are you sure you want to terminate session {0}?</value>
+  </data>
+  <data name="ConfirmRestartService" xml:space="preserve">
+    <value>Are you sure you want to restart service {0}?</value>
+  </data>
+  <data name="Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Success" xml:space="preserve">
+    <value>Success</value>
+  </data>
+  <data name="Error" xml:space="preserve">
+    <value>Error</value>
+  </data>
+  <data name="Warning" xml:space="preserve">
+    <value>Warning</value>
+  </data>
+  <data name="Info" xml:space="preserve">
+    <value>Info</value>
+  </data>
+  <data name="Critical" xml:space="preserve">
+    <value>Critical</value>
+  </data>
+  <data name="AllEnvironments" xml:space="preserve">
+    <value>All Environments</value>
+  </data>
+  <data name="Production" xml:space="preserve">
+    <value>Production</value>
+  </data>
+  <data name="Test" xml:space="preserve">
+    <value>Test</value>
+  </data>
+  <data name="Development" xml:space="preserve">
+    <value>Development</value>
+  </data>
+  <data name="Online" xml:space="preserve">
+    <value>Online</value>
+  </data>
+  <data name="Offline" xml:space="preserve">
+    <value>Offline</value>
+  </data>
+  <data name="Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Inactive" xml:space="preserve">
+    <value>Inactive</value>
+  </data>
+  <data name="Unknown" xml:space="preserve">
+    <value>Unknown</value>
+  </data>
+  <data name="Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Filter" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Apply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Refresh" xml:space="preserve">
+    <value>Refresh</value>
+  </data>
+  <data name="AutoRefresh" xml:space="preserve">
+    <value>Auto Refresh</value>
+  </data>
+  <data name="IntervalSeconds" xml:space="preserve">
+    <value>Interval (sec)</value>
+  </data>
+  <data name="ZabbixStatus" xml:space="preserve">
+    <value>Zabbix Status</value>
+  </data>
+  <data name="ZabbixLastSend" xml:space="preserve">
+    <value>Last Send</value>
+  </data>
+  <data name="ZabbixPackets" xml:space="preserve">
+    <value>Packets Sent</value>
+  </data>
+  <data name="ZabbixDuration" xml:space="preserve">
+    <value>Duration</value>
+  </data>
+  <data name="ZabbixSize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="ScriptEditor" xml:space="preserve">
+    <value>Script Editor</value>
+  </data>
+  <data name="ScriptName" xml:space="preserve">
+    <value>Script Name</value>
+  </data>
+  <data name="ScriptContent" xml:space="preserve">
+    <value>Script Content</value>
+  </data>
+  <data name="SaveScript" xml:space="preserve">
+    <value>Save Script</value>
+  </data>
+  <data name="DeleteScript" xml:space="preserve">
+    <value>Delete Script</value>
+  </data>
+  <data name="RunScript" xml:space="preserve">
+    <value>Run</value>
+  </data>
+  <data name="SelectShell" xml:space="preserve">
+    <value>Select Shell</value>
+  </data>
+  <data name="PowerShell" xml:space="preserve">
+    <value>PowerShell</value>
+  </data>
+  <data name="Cmd" xml:space="preserve">
+    <value>CMD</value>
+  </data>
+  <data name="Bash" xml:space="preserve">
+    <value>Bash</value>
+  </data>
+  <data name="LicenseServers" xml:space="preserve">
+    <value>License Servers</value>
+  </data>
+  <data name="LicenseType" xml:space="preserve">
+    <value>License Type</value>
+  </data>
+  <data name="LicenseCount" xml:space="preserve">
+    <value>Count</value>
+  </data>
+  <data name="LicenseFree" xml:space="preserve">
+    <value>Free</value>
+  </data>
+  <data name="LicenseUsed" xml:space="preserve">
+    <value>Used</value>
+  </data>
+  <data name="LicenseExpiry" xml:space="preserve">
+    <value>Expires</value>
+  </data>
+  <data name="TopologyGraph" xml:space="preserve">
+    <value>Topology Graph</value>
+  </data>
+  <data name="AuditLog" xml:space="preserve">
+    <value>Audit Log</value>
+  </data>
+  <data name="AuditAction" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="AuditUser" xml:space="preserve">
+    <value>User</value>
+  </data>
+  <data name="AuditTimestamp" xml:space="preserve">
+    <value>Timestamp</value>
+  </data>
+  <data name="AuditDetails" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="RasServices" xml:space="preserve">
+    <value>RAS Services</value>
+  </data>
+  <data name="RasPort" xml:space="preserve">
+    <value>Port</value>
+  </data>
+  <data name="RasPid" xml:space="preserve">
+    <value>RAS PID</value>
+  </data>
+  <data name="RasMessage" xml:space="preserve">
+    <value>Message</value>
+  </data>
+  <data name="TerminalTitle" xml:space="preserve">
+    <value>Terminal</value>
+  </data>
+  <data name="CommandPalette" xml:space="preserve">
+    <value>Command Palette</value>
+  </data>
+  <data name="TypeCommand" xml:space="preserve">
+    <value>Type a command...</value>
+  </data>
+  <data name="NoResults" xml:space="preserve">
+    <value>No results</value>
+  </data>
+  <data name="AnomalyDetected" xml:space="preserve">
+    <value>Anomaly Detected</value>
+  </data>
+  <data name="AnomalyDetails" xml:space="preserve">
+    <value>Anomaly Details</value>
+  </data>
+  <data name="AnomalyValue" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="AnomalyThreshold" xml:space="preserve">
+    <value>Threshold</value>
+  </data>
+  <data name="AnomalyTime" xml:space="preserve">
+    <value>Detection Time</value>
+  </data>
+  <data name="Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Settings</value>
+  </data>
+  <data name="DataCollectionInterval" xml:space="preserve">
+    <value>Data Collection Interval</value>
+  </data>
+  <data name="ZabbixInterval" xml:space="preserve">
+    <value>Zabbix Send Interval</value>
+  </data>
+  <data name="SaveSettings" xml:space="preserve">
+    <value>Save Settings</value>
+  </data>
+  <data name="SettingsSaved" xml:space="preserve">
+    <value>Settings saved</value>
+  </data>
+  <data name="SettingsError" xml:space="preserve">
+    <value>Error saving settings</value>
+  </data>
+  <data name="Unauthorized" xml:space="preserve">
+    <value>Unauthorized</value>
+  </data>
+  <data name="Forbidden" xml:space="preserve">
+    <value>Forbidden</value>
+  </data>
+  <data name="NotFound" xml:space="preserve">
+    <value>Not Found</value>
+  </data>
+  <data name="TooManyRequests" xml:space="preserve">
+    <value>Too Many Requests</value>
+  </data>
+  <data name="InternalServerError" xml:space="preserve">
+    <value>Internal Server Error</value>
+  </data>
+  <data name="ServiceUnavailable" xml:space="preserve">
+    <value>Service Unavailable</value>
+  </data>
+  <data name="ConnectionLost" xml:space="preserve">
+    <value>Connection Lost</value>
+  </data>
+  <data name="Reconnecting" xml:space="preserve">
+    <value>Reconnecting...</value>
+  </data>
+  <data name="Reconnected" xml:space="preserve">
+    <value>Reconnected</value>
+  </data>
+  <data name="Version" xml:space="preserve">
+    <value>Version</value>
+  </data>
+  <data name="BuildDate" xml:space="preserve">
+    <value>Build Date</value>
+  </data>
+  <data name="Documentation" xml:space="preserve">
+    <value>Documentation</value>
+  </data>
+  <data name="Support" xml:space="preserve">
+    <value>Support</value>
+  </data>
+  <data name="License" xml:space="preserve">
+    <value>License</value>
+  </data>
+  <data name="AllRightsReserved" xml:space="preserve">
+    <value>All rights reserved</value>
+  </data>
+</root>

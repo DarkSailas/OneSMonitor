@@ -1,0 +1,146 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main", "develop" ]
+    paths-ignore:
+      - '**.md'
+      - '**.gitignore'
+      - '.editorconfig'
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Публиковать артефакт сборки'
+        required: true
+        default: false
+        type: boolean
+
+env:
+  DOTNET_VERSION: '10.0.x'
+  CONFIGURATION: 'Release'
+  PROJECT_API: 'OneSMonitor.Api/OneSMonitor.Api.csproj'
+  PROJECT_TESTS: 'OneSMonitor.Tests/OneSMonitor.Tests.csproj'
+  PUBLISH_OUTPUT: './publish'
+
+jobs:
+  # ===== Линтер / Анализ кода =====
+  lint:
+    name: Code Analysis
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build (warnings as errors check)
+        run: dotnet build --no-restore --configuration ${{ env.CONFIGURATION }} -warnaserror
+
+  # ===== Тестирование =====
+  test:
+    name: Unit Tests
+    needs: lint
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --no-restore --configuration ${{ env.CONFIGURATION }}
+
+      - name: Run tests with coverage
+        run: dotnet test --no-build --configuration ${{ env.CONFIGURATION }} --collect:"XPlat Code Coverage" --results-directory ./coverage
+
+      - name: Upload coverage reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-reports
+          path: ./coverage/
+          retention-days: 7
+
+  # ===== Сборка и публикация =====
+  build:
+    name: Build & Publish
+    needs: test
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Publish
+        run: dotnet publish ${{ env.PROJECT_API }} --configuration ${{ env.CONFIGURATION }} --output ${{ env.PUBLISH_OUTPUT }} --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OneSMonitor-publish
+          path: ${{ env.PUBLISH_OUTPUT }}/
+          retention-days: 30
+
+  # ===== Создание релиза (только main) =====
+  release:
+    name: Create Release
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: OneSMonitor-publish
+          path: ./release-artifact
+
+      - name: Create ZIP archive
+        run: |
+          cd ./release-artifact
+          zip -r ../OneSMonitor-${{ github.sha }}.zip .
+          cd ..
+
+      - name: Generate release tag
+        id: tag
+        run: echo "tag_name=v$(date +'%Y.%m.%d.%H%M')" >> $GITHUB_OUTPUT
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag.outputs.tag_name }}
+          name: Release ${{ steps.tag.outputs.tag_name }}
+          body: |
+            ## OneSMonitor Release
+            
+            - **Commit:** ${{ github.sha }}
+            - **Build:** ${{ github.run_number }}
+            - **Дата:** $(date +'%Y-%m-%d %H:%M UTC')
+            
+            ### Изменения
+            ${{ github.event.head_commit.message }}
+          files: |
+            ./OneSMonitor-${{ github.sha }}.zip
+          draft: false
+          prerelease: false

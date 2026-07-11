@@ -1,0 +1,130 @@
+{
+  "Description": "Настройки интеграции с Zabbix. Внимание: метрики применяются ко всем контурам (PROD и DEV), кроме блокировок баз, которые активны только для PROD.",
+  "CriticalAlerts": {
+    "trackLocks": true,
+    "trackRestarts": true,
+    "persistenceCycles": 10,
+    "cpuWarningThreshold": 90.0,
+    "cpuWarningDurationMin": 0,
+    "cpuCriticalThreshold": 95.0,
+    "cpuCriticalDurationMin": 0,
+    "ramWarningThreshold": 90.0,
+    "ramWarningDurationMin": 0,
+    "ramCriticalThreshold": 95.0,
+    "ramCriticalDurationMin": 0,
+    "diskWarningThresholdGb": 10,
+    "diskWarningThresholdPct": 85.0,
+    "diskWarningDurationMin": 0,
+    "diskCriticalThresholdGb": 5,
+    "diskCriticalThresholdPct": 95.0,
+    "diskCriticalDurationMin": 0,
+    "excludedDisks": [
+      "kz-s-app01:P:"
+    ]
+  },
+  "Metrics": {
+    "SummaryStatus": {
+      "enabled": true,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Общие счетчики: базы, ошибки, сессии, службы, процессы"
+    },
+    "HungSessions": {
+      "enabled": true,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Зависшие сессии (более 24 часов)"
+    },
+    "Licenses": {
+      "enabled": true,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Данные по использованным лицензиям (общие и по типам приложений)"
+    },
+    "DatabaseDetails": {
+      "enabled": true,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Детальные счетчики по каждой базе (сессии, соединения, блокировки)"
+    },
+    "ServiceStatus": {
+      "enabled": true,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Статусы конкретных служб 1С на серверах"
+    },
+    "SystemMetrics": {
+      "enabled": true,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Системные ресурсы: CPU Load, Free RAM"
+    },
+    "DiskMetrics": {
+      "enabled": true,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Состояние дисков: свободное место в Гб и агрегированный статус (1c.server.disk.status)"
+    },
+    "ProcessMemory": {
+      "enabled": true,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Потребление памяти процессами rphost, агрегированное по серверам (1c.rphost.memory.total)"
+    },
+    "ProcessDetails": {
+      "enabled": false,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Детальные метрики по каждому процессу rphost (memory, connections). Внимание: может генерировать много данных!"
+    },
+    "ClusterAvailability": {
+      "enabled": true,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Доступность кластеров 1С (Liveness Probe)"
+    },
+    "IdleSessions": {
+      "enabled": true,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Количество 'спящих' сессий (Idle > IdleSessionThresholdHours, по умолчанию 6ч). Настраивается в appsettings.json: IdleSessionThresholdHours."
+    },
+    "LicenceServers": {
+      "enabled": true,
+      "environments": [
+        "PROD"
+      ],
+      "description": "Статусы служб и алерты по серверам раздачи ключей 1С (HASP, Guardant, SentinelLM). Ключи: 1c.licence.service.status, 1c.licence.service.restarted, 1c.licence.server.cpu.critical, 1c.licence.server.disk.critical"
+    },
+    "DatabaseLocks": {
+      "enabled": true,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Статус блокировок сессий и регламентных заданий по каждой базе. Ключи: 1c.db.sessions_lock[{#DBNAME}] (0=открыта, 1=заблокирована), 1c.db.jobs_lock[{#DBNAME}] (0=заданий разрешены, 1=заблокированы). LLD-прототип: 1c.databases.discovery. Триггер: last()=1 → Problem."
+    }
+  }
+}

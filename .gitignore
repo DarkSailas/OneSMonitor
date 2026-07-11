@@ -1,0 +1,24 @@
+# Специфичные папки сборки и публикации .NET
+bin/
+Bin/
+obj/
+Obj/
+publish/
+Publish/
+
+# Логи и временные файлы сборки
+*.log
+msbuild.log
+
+# Файлы настроек Visual Studio и IDE
+.vs/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Системные файлы
+Thumbs.db
+ehthumbs.db
+Desktop.ini

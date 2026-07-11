@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход | OneS Monitor</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .login-container {
+            background: var(--card-bg);
+            backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--border);
+            padding: 2.5rem;
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+            position: relative;
+            z-index: 10;
+        }
+
+        .login-header {
+            margin-bottom: 2rem;
+        }
+
+        .login-header i {
+            font-size: 3rem;
+            color: var(--accent);
+            margin-bottom: 0.75rem;
+            filter: drop-shadow(0 0 10px rgba(0, 132, 255, 0.4));
+        }
+
+        .login-header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2rem;
+            font-weight: 800;
+            margin: 0;
+            letter-spacing: -1px;
+        }
+
+        .login-header p {
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        .form-input {
+            width: 100%;
+            margin-bottom: 1.25rem;
+            padding: 14px 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            background: rgba(0, 0, 0, 0.05);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 1rem;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        [data-theme='dark'] .form-input {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .form-input:focus {
+            border-color: var(--accent);
+            background: var(--bg);
+            box-shadow: 0 0 0 4px var(--accent-glow);
+        }
+
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            border: none;
+            border-radius: 12px;
+            background: var(--accent);
+            color: white;
+            font-size: 1.05rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-login:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 132, 255, 0.4);
+        }
+
+        .error-message {
+            background: rgba(255, 61, 0, 0.1);
+            color: var(--error);
+            padding: 12px;
+            border-radius: 10px;
+            margin-top: 1.25rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: none;
+            border: 1px solid rgba(255, 61, 0, 0.15);
+        }
+
+        .login-footer {
+            margin-top: 2rem;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+            padding-top: 1.25rem;
+            line-height: 1.7;
+            font-weight: 500;
+        }
+
+        .login-footer a {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 700;
+            transition: all 0.25s;
+        }
+
+        .login-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .btn-theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 10px 14px;
+            border-radius: 50%;
+            font-size: 1rem;
+            transition: all 0.3s;
+            box-shadow: var(--shadow);
+            z-index: 1000;
+        }
+
+        .btn-theme-toggle:hover {
+            color: var(--accent);
+            border-color: var(--accent);
+            transform: rotate(15deg) scale(1.1);
+        }
+    </style>
+</head>
+
+<body data-theme="dark">
+    <div class="bg-decoration"></div>
+
+    <button id="themeToggle" class="btn-theme-toggle" title="Переключить тему">
+        <i class="fas fa-moon"></i>
+    </button>
+
+    <div class="login-container">
+        <div class="login-header">
+            <img src="images/logo.png" alt="Logo"
+                style="width: 80px; height: 80px; margin-bottom: 1rem; filter: drop-shadow(0 0 8px rgba(0, 132, 255, 0.3));">
+            <h1>OneS Monitor</h1>
+            <p style="margin-top: -5px; font-weight: 400; font-size: 0.8rem; margin-bottom: 12px;">(Мониторинг 1С)</p>
+            <p>Доступ к системе мониторинга</p>
+        </div>
+
+        <form id="loginForm">
+            <input type="text" id="username" class="form-input" placeholder="Логин (например, sharapov.vladimir)"
+                required autocomplete="username">
+            <input type="password" id="password" class="form-input" placeholder="Пароль" required
+                autocomplete="current-password">
+            <button type="submit" class="btn-login" id="loginBtn">
+                <span id="btnText"><i class="fas fa-sign-in-alt"></i>&nbsp; ВОЙТИ В СИСТЕМУ</span>
+                <i class="fas fa-spinner fa-spin" id="btnSpinner" style="display: none;"></i>
+            </button>
+            <div class="error-message" id="errorMsg">Ошибка аутентификации</div>
+        </form>
+
+        <footer class="login-footer">
+            <div><strong>585*Золотой &copy; 2026</strong> | OneS Monitor</div>
+            <div>
+                <a href="mailto:artamonov.aleksey@85tech.ru">artamonov.aleksey@85tech.ru</a> | tg: <a
+                    href="https://t.me/DarkSailas" target="_blank">@DarkSailas</a>
+            </div>
+        </footer>
+    </div>
+
+    <script src="js/login.js"></script>
+    <script>
+        // Theme
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        document.body.setAttribute('data-theme', savedTheme);
+
+        function updateThemeIcon() {
+            const icon = document.querySelector('#themeToggle i');
+            const isDark = document.body.getAttribute('data-theme') === 'dark';
+            icon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+        }
+        updateThemeIcon();
+
+        document.getElementById('themeToggle').addEventListener('click', () => {
+            const cur = document.body.getAttribute('data-theme');
+            const next = cur === 'dark' ? 'light' : 'dark';
+            document.body.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+            updateThemeIcon();
+        });
+    </script>
+</body>
+
+</html>

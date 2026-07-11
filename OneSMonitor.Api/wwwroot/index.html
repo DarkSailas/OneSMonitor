@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OneSMonitor | Дашборд</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <link rel="stylesheet" href="styles.css?v=1.1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+        rel="stylesheet">
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+    <!-- SignalR for Live Updates -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/microsoft-signalr/8.0.0/signalr.min.js"></script>
+
+    <!-- Chart.js for Metrics History -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- xterm.js for Live Logs -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css" />
+    <script src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js"></script>
+</head>
+
+<body>
+    <div class="bg-decoration"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar glass-surface" id="sidebar">
+        <div class="sidebar-scroll-area">
+            <div class="sidebar-brand">
+                <img src="images/logo-sm.png" alt="Logo" class="sidebar-logo">
+                <span>OneS Monitor</span>
+            </div>
+
+            <!-- Zabbix Sidebar Widget -->
+            <div class="zabbix-sidebar-widget" id="zabbixPanel">
+                <div class="zsw-header">
+                    <span class="zsw-label">ZABBIX</span>
+                    <span class="zabbix-dot" id="zabbixDot"></span>
+                </div>
+                <div class="zsw-ip" id="zabbixAddr">—</div>
+                <div class="zsw-divider"></div>
+                <div class="zsw-footer">
+                    <span class="zsw-time" id="zabbixLastSend">—</span>
+                    <div class="zsw-right">
+                        <span class="zsw-perf" title="Время сбора">(<span id="zabbixCycleTime">—</span>s)</span>
+                        <span class="zsw-size" id="zabbixLastSize"></span>
+                    </div>
+                </div>
+            </div>
+
+
+            <nav class="sidebar-nav">
+                <!-- Пункты меню загружаются динамически из /api/menu -->
+            </nav>
+
+            <!-- Sidebar actions at the bottom -->
+
+            <!-- Sidebar actions at the bottom -->
+            <div class="sidebar-footer">
+                <div class="user-block">
+                    <span class="material-symbols-sharp">account_circle</span>
+                    <div class="user-info">
+                        <span class="user-name" id="currentUser">Загрузка...</span>
+                        <span class="user-role">Администратор</span>
+                    </div>
+                </div>
+                <div class="sidebar-actions">
+                    <button id="themeToggle" class="sidebar-btn" title="Тема">
+                        <span class="material-symbols-sharp" id="themeIcon">dark_mode</span>
+                    </button>
+                    <button id="logoutBtn" class="sidebar-btn" title="Выход">
+                        <span class="material-symbols-sharp">logout</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <div class="sidebar-resizer" id="sidebarResizer"></div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top bar -->
+        <div class="topbar">
+            <button class="sidebar-toggle sidebar-toggle-hidden" id="sidebarToggle">
+                <span class="material-symbols-sharp">menu</span>
+            </button>
+            <div class="search-box">
+                <span class="material-symbols-sharp search-icon">search</span>
+                <input type="text" id="searchInput" placeholder="Поиск по таблице..." class="search-input">
+            </div>
+            <div class="topbar-right topbar-right-flex">
+                <div class="filter-pills">
+                    <button class="filter-pill active" data-status="ALL">
+                        <span class="material-symbols-sharp">list</span> Все
+                    </button>
+                    <button class="filter-pill ok" data-status="OK">
+                        <span class="pulse-dot success"></span>Исправно
+                    </button>
+                    <button class="filter-pill error" data-status="ERROR">
+                        <span class="pulse-dot error"></span>Ошибки
+                    </button>
+                </div>
+
+                <div id="syncIndicator" class="sync-indicator sync-indicator-text">
+                    <span class="material-symbols-sharp rotating">sync</span>
+                </div>
+                <div class="global-filters">
+                    <div class="env-buttons">
+                        <button class="env-btn active" data-env="ALL">Все</button>
+                        <button class="env-btn" data-env="PROD">PROD</button>
+                        <button class="env-btn" data-env="DEV">DEV</button>
+                    </div>
+                </div>
+            </div>
+        </div><!-- /.topbar -->
+
+        <!-- Tab: Overview -->
+        <section class="tab-content active" id="tab-overview">
+            <!-- Health Hero Section -->
+            <div class="health-hero">
+                <div class="health-main">
+                    <div class="health-score">
+                        <div class="score-circle">
+                            <svg viewBox="0 0 100 100">
+                                <circle class="score-bg" cx="50" cy="50" r="45"></circle>
+                                <circle class="score-bar" cx="50" cy="50" r="45" id="healthCircle"></circle>
+                            </svg>
+                            <div class="score-text">
+                                <span id="healthValue">100</span><small>%</small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="health-info">
+                        <h2 id="healthStatusText">Система стабильна</h2>
+                        <p id="healthDetailText">Все компоненты в мониторинге работают корректно.</p>
+                        <!-- Health Timeline SVG -->
+                        <div class="health-timeline-wrap" title="История Health Score (последние 2ч)">
+                            <canvas id="healthTimelineChartCanvas" class="health-timeline-canvas"></canvas>
+                            <span class="health-timeline-label" id="healthTimelineLabel">Накапливается история...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hero-metrics">
+                    <div class="hero-metric glass-effect">
+                        <div class="hm-icon"><span class="material-symbols-sharp">dns</span></div>
+                        <div class="hm-data">
+                            <span class="hm-val" id="totalServers">0</span>
+                            <span class="hm-lbl">СЕРВЕРЫ</span>
+                        </div>
+                    </div>
+                    <div class="hero-metric glass-effect">
+                        <div class="hm-icon"><span class="material-symbols-sharp">vital_signs</span></div>
+                        <div class="hm-data">
+                            <span class="hm-val" id="totalServices">0</span>
+                            <span class="hm-lbl">СЛУЖБЫ</span>
+                        </div>
+                    </div>
+                    <div class="hero-metric glass-effect">
+                        <div class="hm-icon"><span class="material-symbols-sharp">database</span></div>
+                        <div class="hm-data">
+                            <span class="hm-val" id="totalDbs">0</span>
+                            <span class="hm-lbl">БАЗЫ</span>
+                        </div>
+                    </div>
+                    <div class="hero-metric glass-effect">
+                        <div class="hm-icon"><span class="material-symbols-sharp">vpn_key</span></div>
+                        <div class="hm-data">
+                            <span class="hm-val" id="totalLicenses">0</span>
+                            <span class="hm-lbl">СЕРВЕРОВ ЛИЦЕНЗИЙ</span>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- Unified Events & History Grid -->
+                <div class="overview-events-grid">
+                    <!-- Active Events Feed -->
+                    <div class="unified-card active-events">
+                        <div class="card-header">
+                            <span><span class="material-symbols-sharp icon-error">notifications_active</span>Активные проблемы <span class="feed-count feed-count-hidden" id="problemsCount">0</span></span>
+                            <span class="feed-time text-muted-sm-fw400" id="lastUpdateTime">Обновлено: —</span>
+                        </div>
+                        <div id="unifiedEventsFeed" class="events-feed">
+                            <div class="feed-empty-state">
+                                <div class="pulse-icon"><span class="material-symbols-sharp">shield_check</span></div>
+                                <h4>Все системы в норме</h4>
+                                <p>На данный момент критических проблем не зафиксировано.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Critical History Feed -->
+                    <div class="unified-card history-events">
+                        <div class="card-header">
+                            <span><span class="material-symbols-sharp icon-accent">history</span>Журнал событий <span class="feed-count history-count feed-count-hidden" id="historyCount">0</span></span>
+                            <div class="feed-actions feed-actions-flex">
+                                <span class="text-muted-sm-fw400">30 последних</span>
+                                <button class="btn-clear-history p-4" id="clearHistoryBtn" title="Очистить историю">
+                                    <span class="material-symbols-sharp fs-1">delete</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="criticalHistoryFeed" class="events-feed">
+                            <!-- History items will be rendered here -->
+                            <div class="feed-empty-state history-empty">
+                                <span class="material-symbols-sharp">info</span>
+                                <p>История пуста</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NEW: Analytical Widgets -->
+                <div class="hero-analytics">
+                    <div class="unified-card">
+                        <div class="card-header">
+                            <span><span class="material-symbols-sharp icon-accent">groups</span>Распределение нагрузок (rphost)</span>
+                        </div>
+                        <div id="rphostHeatmap" class="heatmap-container p-24"></div>
+                    </div>
+                    <div class="unified-card">
+                        <div class="card-header">
+                            <span><span class="material-symbols-sharp icon-warning">local_fire_department</span>Топ нагруженных баз</span>
+                        </div>
+                        <div id="topBasesList" class="compact-stats p-24"></div>
+                    </div>
+                </div>
+            </div> <!-- CLOSE .health-hero -->
+        </section>
+
+        <!-- Tab: Servers -->
+        <section class="tab-content" id="tab-servers">
+            <div id="serversContent" class="servers-grid">
+                <div class="loading"><i class="fas fa-spinner fa-spin"></i> Синхронизация данных...</div>
+            </div>
+        </section>
+
+        <!-- Tab: Databases -->
+        <section class="tab-content" id="tab-databases">
+            <div class="section-header section-header-flex-mb24">
+                <h2 class="section-h2">Базы данных</h2>
+                <div class="export-controls export-controls-flex">
+                    <button class="btn-export" onclick="exportXLSX('databasesTable','bases')">
+                        <span class="material-symbols-sharp">file_download</span> XLSX
+                    </button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="table-wrap">
+                    <table class="data-table" id="databasesTable">
+                        <thead>
+                            <tr>
+                                <th class="col-num">#</th>
+                                <th data-sort="name" class="sortable">Имя базы</th>
+                                <th data-sort="server" class="sortable">Сервер</th>
+                                <th data-sort="cluster" class="sortable">Кластер</th>
+                                <th data-sort="environment" class="sortable">Контур</th>
+                                <th data-sort="locks" class="sortable">Блокировки</th>
+                                <th class="w-110">Доступность</th>
+                                <th data-sort="status" class="sortable">Статус</th>
+                                <th data-sort="sessionCount" class="sortable">Сессии</th>
+                                <th data-sort="idleSessionsCount" class="sortable">Спящие</th>
+                                <th data-sort="connectionCount" class="sortable">Соединения</th>
+                                <th class="col-action-sm"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="databasesBody">
+                            <tr>
+                                <td colspan="10" class="loading"><span
+                                        class="material-symbols-sharp rotating">sync</span> Синхронизация...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: Services -->
+        <section id="tab-services" class="tab-content">
+            <div class="section-header section-header-flex-mb24">
+                <h2 class="section-h2">Службы 1С</h2>
+                <div class="export-controls export-controls-flex">
+                    <button class="btn-primary btn-primary-history"
+                        onclick="openRestartHistoryModal()">
+                        <span class="material-symbols-sharp fs-11">history</span> История
+                    </button>
+                    <button class="btn-export btn-icon-inline" onclick="exportXLSX('servicesTable','services-1c')">
+                        <span class="material-symbols-sharp fs-11">file_download</span> XLSX
+                    </button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="table-wrap">
+                    <table class="data-table" id="servicesTable">
+                        <thead>
+                            <tr>
+                                <th class="col-num">#</th>
+                                <th data-sort="server" class="sortable">Сервер</th>
+                                <th data-sort="serviceName" class="sortable">Служба</th>
+                                <th data-sort="displayName" class="sortable">Отображаемое имя</th>
+                                <th data-sort="status" class="sortable">Статус</th>
+                                <th class="col-pid">PID</th>
+                                <th class="col-action-md">Управление</th>
+                            </tr>
+                        </thead>
+                        <tbody id="servicesBody">
+                            <tr>
+                                <td colspan="7" class="loading">Загрузка служб...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: Processes (rphost) -->
+        <section class="tab-content" id="tab-processes">
+            <div class="section-header section-header-flex-mb24">
+                <h2 class="section-h2-700-115">Рабочие процессы</h2>
+                <div class="export-controls export-controls-flex">
+                    <button class="btn-export" onclick="exportXLSX('processesTable','processes')">
+                        <i class="fas fa-file-excel"></i> XLSX
+                    </button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="table-wrap">
+                    <table class="data-table" id="processesTable">
+                        <thead>
+                            <tr>
+                                <th class="col-num">#</th>
+                                <th data-sort="clusterName" class="sortable">Кластер</th>
+                                <th data-sort="host" class="sortable">Хост</th>
+                                <th data-sort="pid" class="sortable">PID</th>
+                                <th data-sort="connections" class="sortable text-right">Соединения</th>
+                                <th data-sort="memoryCurrent" class="sortable text-right pr-24">Память</th>
+                                <th data-sort="startedAt" class="sortable">Запуск</th>
+                                <th data-sort="isEnable" class="sortable">Режим</th>
+                                <th data-sort="running" class="sortable">Статус</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="processesBody">
+                            <tr>
+                                <td colspan="8" class="loading"><span
+                                        class="material-symbols-sharp rotating">sync</span> Синхронизация...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: Sessions -->
+        <section class="tab-content" id="tab-sessions">
+            <div class="section-header section-header-flex-mb16">
+                <h2 class="section-h2-700-115">Активные сессии</h2>
+                <div class="flex-row-gap10">
+                    <div class="filter-group">
+                        <select id="sessionDbFilter" class="zabbix-mini-input session-filter-select">
+                            <option value="ALL">Все базы данных</option>
+                        </select>
+                    </div>
+                    <div class="export-controls export-controls-flex">
+                        <button class="btn-export" onclick="exportXLSX('sessionsTable','sessions')">
+                            <i class="fas fa-file-excel"></i> XLSX
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div id="tableActions" class="table-actions-bar">
+                <span id="selectedCount" class="selected-count">Выбрано: 0</span>
+                <button id="terminateBtn" class="filter-btn error terminate-btn">
+                    <i class="fas fa-times-circle"></i> Завершить сеансы
+                </button>
+            </div>
+            <div class="card">
+                <div class="table-wrap">
+                    <table class="data-table" id="sessionsTable">
+                        <thead>
+                            <tr>
+                                <th class="col-num">#</th>
+                                <th data-sort="infoBaseName" class="sortable">База</th>
+                                <th data-sort="server" class="sortable">Сервер</th>
+                                <th data-sort="cluster" class="sortable">Кластер</th>
+                                <th data-sort="userName" class="sortable">Пользователь</th>
+                                <th data-sort="appId" class="sortable">Приложение</th>
+                                <th data-sort="host" class="sortable">Хост</th>
+                                <th data-sort="status" class="sortable">Статус</th>
+                                <th data-sort="memoryCurrent" class="sortable text-right pr-24">Память (Мб)</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sessionsBody">
+                            <tr>
+                                <td colspan="8" class="loading"><i class="fas fa-spinner fa-spin"></i> Синхронизация...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: Licenses -->
+        <section class="tab-content" id="tab-licenses">
+            <div class="overview-grid">
+                <div class="overview-panel overview-panel-full">
+                    <h3><i class="fas fa-id-badge"></i> Использование лицензий по приложениям</h3>
+                    <div id="licensesContent" class="compact-list">
+                        <div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Ожидание данных...</div>
+                    </div>
+                </div>
+            </div>
+            <div class="card card-mt20">
+                <div class="table-wrap">
+                    <table class="data-table" id="licenseDetailTable">
+                        <thead>
+                            <tr>
+                                <th class="col-num">#</th>
+                                <th data-sort="infoBaseName" class="sortable">База</th>
+                                <th data-sort="userName" class="sortable">Пользователь</th>
+                                <th data-sort="appId" class="sortable">Приложение</th>
+                                <th data-sort="host" class="sortable">Хост</th>
+                                <th data-sort="startedAt" class="sortable">Начало</th>
+                            </tr>
+                        </thead>
+                        <tbody id="licenseDetailBody">
+                            <tr>
+                                <td colspan="5" class="loading"><i class="fas fa-spinner fa-spin"></i> Синхронизация...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: OneSMonitor App Monitor -->
+        <section class="tab-content" id="tab-monitor">
+            <div class="section-header section-header-flex-mb24">
+                <h2 class="section-h2">Управление службой OneS Monitor</h2>
+                <p class="desc-muted" style="margin:0">Мониторинг состояния и управление основным приложением системы.</p>
+            </div>
+            <div id="monitorAppContent" class="flex-column flex-1">
+                <div class="unified-card flex-1">
+                    <div class="card-header">
+                        <span><span class="material-symbols-sharp icon-accent">settings_suggest</span>Статус приложения</span>
+                        <div id="monitorStatusBadge"></div>
+                    </div>
+                    <div id="monitorAppInner" class="flex-1">
+                        <div class="empty-state">
+                            <span class="material-symbols-sharp rotating">sync</span>
+                            Загрузка статуса...
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: Zabbix -->
+        <section class="tab-content" id="tab-zabbix">
+            <div class="section-header section-header-flex-mb24">
+                <h2 class="section-h2">Интеграция с Zabbix</h2>
+                <p class="desc-muted" style="margin:0">Пакетная отправка метрик и мониторинг состояния обмена.</p>
+            </div>
+            <div class="zabbix-grid zabbix-grid-fixed">
+                <div class="unified-card">
+                    <div class="card-header">
+                        <span>JSON ПОСЛЕДНЕГО ПАКЕТА</span>
+                        <div id="zabbixJsonTime" class="zabbix-json-time">—</div>
+                    </div>
+                    <pre id="zabbixJsonBox" class="json-box zabbix-json-box"></pre>
+                </div>
+                <div class="unified-card">
+                    <div class="card-header">ИСТОРИЯ ОТПРАВОК</div>
+                    <div id="zabbixHistory" class="zabbix-history zabbix-history-panel">
+                        <div class="empty-state">Ожидание данных...</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: Logs -->
+        <section class="tab-content" id="tab-logs">
+            <div class="section-header section-header-flex-mb24">
+                <h2 class="section-h2"><span class="material-symbols-sharp" style="vertical-align:middle;margin-right:8px">terminal</span>Консоль событий</h2>
+                <div class="logs-actions" style="display:flex;gap:8px">
+                    <button class="filter-btn filter-btn-icon" onclick="exportTable('logs')">
+                        <span class="material-symbols-sharp fs-1 mr-4">file_download</span> CSV
+                    </button>
+                    <button id="clearLogsBtn" class="filter-btn filter-btn-icon">
+                        <span class="material-symbols-sharp fs-1 mr-4">delete</span> Очистить
+                    </button>
+                </div>
+            </div>
+            <div id="logsConsole" class="console-output" style="margin-top:0">
+                <div class="empty-state"><span class="material-symbols-sharp rotating">sync</span> Загрузка
+                    логов...</div>
+            </div>
+        </section>
+
+        <!-- Tab: Licence Servers -->
+        <section class="tab-content" id="tab-licenceservers">
+            <div class="section-header section-header-licenceservers">
+                <div>
+                    <h2 class="section-h2-700">Серверы лицензирования</h2>
+                    <p class="desc-muted">Мониторинг и управление службами раздачи
+                        программных и аппаратных ключей 1С.</p>
+                </div>
+            </div>
+            <div id="licenceServersStats"></div>
+            <div class="card">
+                <div class="table-wrap">
+                    <table class="data-table" id="licenceServersTable">
+                        <thead>
+                            <tr>
+                                <th class="sortable" data-sort="server">Сервер</th>
+                                <th class="sortable" data-sort="serviceName">Служба</th>
+                                <th class="sortable" data-sort="displayName">Отображаемое имя</th>
+                                <th class="sortable" data-sort="state">Состояние</th>
+                                <th class="sortable" data-sort="pid">PID</th>
+                                <th>Управление</th>
+                            </tr>
+                        </thead>
+                        <tbody id="licenceServersBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: Topology -->
+        <section class="tab-content" id="tab-topology">
+            <div class="section-header section-header-topology">
+                <div>
+                    <h2 class="section-h2-700">Топология кластера</h2>
+                    <p class="desc-muted">Визуализация связей между серверами,
+                        кластерами и базами данных.</p>
+                </div>
+                <button class="filter-btn" onclick="initTopologyGraph()">
+                    <i class="fas fa-sync-alt"></i> Обновить граф
+                </button>
+            </div>
+            <div id="topologyNetwork" class="topology-network">
+            </div>
+        </section>
+
+        <!-- Tab: Audit Log -->
+        <section class="tab-content" id="tab-audit">
+            <div class="tab-page-inner">
+                <div class="section-header audit-section-header">
+                    <div>
+                        <h2 class="section-h2-700">
+                            <span class="material-symbols-sharp icon-accent">list_alt</span>Журнал
+                            действий
+                        </h2>
+                        <p class="desc-muted">Все действия пользователей: управление
+                            службами, блокировки баз, удаление сессий.</p>
+                    </div>
+                    <div class="audit-toolbar">
+                        <div class="search-box search-box-fixed">
+                            <span class="material-symbols-sharp">search</span>
+                            <input type="text" id="auditSearchInput" placeholder="Поиск по журналу...">
+                        </div>
+                        <button class="action-btn" onclick="loadAuditLog()" title="Обновить журнал">
+                            <span class="material-symbols-sharp">sync</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-container shadow-sm border border-border">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Время</th>
+                                <th>Пользователь</th>
+                                <th>Действие</th>
+                                <th>Цель</th>
+                                <th>Результат</th>
+                                <th>IP-адрес</th>
+                            </tr>
+                        </thead>
+                        <tbody id="auditTableBody">
+                            <tr>
+                                <td colspan="7" class="empty-state">Загрузка журнала действий...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: RAS Services -->
+        <section class="tab-content" id="tab-ras">
+            <div class="section-header section-header-ras">
+                <h2 class="section-h2">Службы RAS</h2>
+                <div class="export-controls export-controls-flex">
+                    <button class="btn-export btn-icon-inline"
+                        onclick="exportXLSX('rasTable','ras-services')">
+                        <span class="material-symbols-sharp fs-11">file_download</span> XLSX
+                    </button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="table-wrap">
+                    <table class="data-table" id="rasTable">
+                        <thead>
+                            <tr>
+                                <th class="col-num">#</th>
+                                <th data-sort="server" class="sortable">Сервер</th>
+                                <th data-sort="port" class="sortable">Порт</th>
+                                <th data-sort="clusterName" class="sortable">Кластер 1С</th>
+                                <th data-sort="status" class="sortable">Статус</th>
+                                <th class="col-action-md">Управление</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rasBody">
+                            <tr>
+                                <td colspan="7" class="loading">Загрузка служб RAS...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab: Terminal (Admin Only) -->
+        <section class="tab-content" id="tab-terminal">
+            <div class="section-header section-header-flex-mb24">
+                <h2 class="section-h2">Терминал управления</h2>
+            </div>
+            
+            <div class="terminal-ide-container">
+                <!-- Left: Scripts Library -->
+                <div class="terminal-ide-sidebar">
+                    <div class="card-header terminal-sidebar-header">
+                        <span><span class="material-symbols-sharp icon-accent">integration_instructions</span>БИБЛИОТЕКА СКРИПТОВ</span>
+                    </div>
+                    <div id="terminalScriptsList" class="terminal-scripts-list">
+                        <div class="empty-state">Нет сохраненных скриптов</div>
+                    </div>
+                    <div class="terminal-sidebar-bottom">
+                        <button class="terminal-btn-primary" onclick="terminalAction('new')">
+                            <span class="material-symbols-sharp fs-11 va-middle">add</span> Создать скрипт
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right: Terminal Output -->
+                <div class="terminal-ide-main">
+                    <!-- Quick Execute Toolbar -->
+                    <div class="terminal-ide-toolbar">
+                        <div class="terminal-toolbar-row">
+                            <span class="material-symbols-sharp text-muted-color">terminal</span>
+                            <input type="text" id="quickCommandInput" class="terminal-toolbar-input terminal-input-full" placeholder="Введите команду для быстрого выполнения (например, ping 8.8.8.8)..." onkeypress="if(event.key === 'Enter') terminalAction('quick_execute')">
+                        </div>
+                        <div class="terminal-controls">
+                            <select id="terminalShellQuick" class="terminal-toolbar-input terminal-shell-select">
+                                <option value="CMD">CMD</option>
+                                <option value="PowerShell">PowerShell</option>
+                            </select>
+                            <button class="terminal-exec-btn terminal-exec-btn-padded" onclick="terminalAction('quick_execute')" id="terminalExecBtnQuick">
+                                <span class="material-symbols-sharp fs-11">play_arrow</span> ВЫПОЛНИТЬ
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Output (xterm.js container) -->
+                    <div class="terminal-ide-console-header">
+                        <div class="terminal-console-header">
+                            <span class="material-symbols-sharp fs-11 text-success-color">terminal</span>
+                            <span>КОНСОЛЬ ВЫВОДА</span>
+                        </div>
+                        <button class="terminal-btn-icon terminal-clear-btn" onclick="terminalAction('clear')" title="Очистить терминал">
+                            <span class="material-symbols-sharp fs-11">delete_sweep</span>
+                        </button>
+                    </div>
+                    <div class="terminal-ide-console">
+                        <div id="terminalOutput"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Script Editor Modal -->
+            <div id="scriptEditorModal" class="script-modal-overlay">
+                <div class="script-modal-content glass-surface">
+                    <div class="script-modal-header script-modal-header-flex">
+                        <h3 class="m-0 fs-11 flex-row-gap8">
+                            <span class="material-symbols-sharp icon-accent">edit_note</span> Редактор скрипта
+                        </h3>
+                        <button class="terminal-btn-icon terminal-close-btn" onclick="closeScriptModal()">
+                            <span class="material-symbols-sharp">close</span>
+                        </button>
+                    </div>
+                    <div class="script-modal-body">
+                        <input type="text" id="terminalScriptName" class="terminal-toolbar-input script-name-input" placeholder="Имя скрипта (обязательно)">
+                        <textarea id="terminalCommand" placeholder="Напишите команды здесь..." spellcheck="false" class="script-command-textarea"></textarea>
+                    </div>
+                    <div class="script-modal-footer script-modal-footer-flex">
+                        <select id="terminalShell" class="terminal-toolbar-input terminal-shell-select-wide">
+                            <option value="CMD">CMD</option>
+                            <option value="PowerShell">PowerShell</option>
+                        </select>
+                        <div class="modal-footer-actions">
+                            <button class="terminal-btn-secondary" onclick="closeScriptModal()">Отмена</button>
+                            <button class="terminal-exec-btn" onclick="terminalAction('save_and_execute')" id="terminalSaveBtn">
+                                <span class="material-symbols-sharp fs-11">save</span> СОХРАНИТЬ
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Work Resources -->
+        <section class="tab-content" id="tab-workresources">
+            <div class="section-header section-header-flex-mb24">
+                <h2 class="section-h2">
+                    <span class="material-symbols-sharp section-header-icon">desktop_windows</span>
+                    Work Resources
+                </h2>
+                <div class="export-controls export-controls-flex">
+                    <span id="wrLastUpdate" class="text-muted fs-09"></span>
+                    <button class="btn-export btn-icon-inline" onclick="refreshWorkResources()" title="Обновить">
+                        <span class="material-symbols-sharp">refresh</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Сводка серверов (плитки) -->
+            <div id="wrServerCards" class="wr-server-grid">
+                <div class="empty-state" style="grid-column:1/-1; padding:2rem;">
+                    <span class="material-symbols-sharp" style="font-size:2rem; opacity:0.3; display:block; margin-bottom:0.5rem;">desktop_windows</span>
+                    Нет данных. Ожидание первого сбора...
+                </div>
+            </div>
+
+            <!-- Фильтр и таблица процессов -->
+            <div class="section-header section-header-flex-mb16" style="margin-top:1.5rem;">
+                <div class="flex-row-gap10">
+                    <h3 class="section-h3" style="font-size:1rem; font-weight:600;">
+                        <span class="material-symbols-sharp" style="font-size:1.2rem; vertical-align:middle; margin-right:6px;">account_tree</span>
+                        Активные процессы 1С
+                    </h3>
+                    <div class="filter-group" style="margin-left:12px;">
+                        <select id="wrServerFilter" class="filter-select" onchange="renderWorkResources(allData.workResources || [])">
+                            <option value="ALL">Все серверы</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="export-controls export-controls-flex">
+                    <span id="wrProcCount" class="text-muted fs-09"></span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="table-wrap">
+                    <table class="data-table" id="workResourcesTable">
+                        <thead>
+                            <tr>
+                                <th data-sort="userName" class="sortable">Пользователь</th>
+                                <th data-sort="server" class="sortable">Сервер</th>
+                                <th data-sort="processName" class="sortable">Процесс</th>
+                                <th data-sort="commandLine" class="sortable">Командная строка</th>
+                                <th data-sort="pid" class="sortable">PID</th>
+                                <th data-sort="memoryMb" class="sortable">Память</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="workResourcesBody">
+                            <tr>
+                                <td colspan="7" class="empty-state">Нет данных. Ожидание первого сбора...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Scroll arrows -->
+    <div class="scroll-arrows">
+        <button class="scroll-btn" id="scrollTopBtn" title="В начало">
+            <span class="material-symbols-sharp">expand_less</span>
+        </button>
+        <button class="scroll-btn" id="scrollBottomBtn" title="В конец">
+            <span class="material-symbols-sharp">expand_more</span>
+        </button>
+    </div>
+
+    <!-- Restart History Modal -->
+    <div id="restartHistoryModal" class="palette-modal">
+        <div class="palette-content restart-history-content">
+            <div class="restart-history-header">
+                <h3 class="restart-history-header h3">История перезапусков</h3>
+                <button onclick="closeRestartHistoryModal()" class="restart-history-close-btn">
+                    <span class="material-symbols-sharp">close</span>
+                </button>
+            </div>
+
+            <div class="restart-history-table-container">
+                <table class="data-table" id="restartHistoryTable">
+                    <thead class="restart-history-thead">
+                        <tr>
+                            <th class="restart-history-th-time">ВРЕМЯ</th>
+                            <th class="restart-history-th-user">ПОЛЬЗОВАТЕЛЬ</th>
+                            <th class="restart-history-th-action">ДЕЙСТВИЕ</th>
+                            <th class="restart-history-th-server">СЕРВЕР</th>
+                            <th>СЛУЖБА</th>
+                            <th>РЕЗУЛЬТАТ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="restartHistoryBody">
+                        <!-- Логи перезапусков через JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Anomaly Slide-Out Drawer -->
+    <div id="anomalyDrawerOverlay" class="anomaly-drawer-overlay" onclick="closeAnomalyModal()"></div>
+    <div id="anomalyDrawer" class="anomaly-drawer">
+        <div class="anomaly-drawer-header">
+            <h3 id="anomalyModalTitle" class="anomaly-drawer-title">
+                <span class="material-symbols-sharp icon-warning">person_alert</span>
+                Управление сессиями
+            </h3>
+            <button class="anomaly-drawer-close anomaly-drawer-close-btn" onclick="closeAnomalyModal()">
+                <span class="material-symbols-sharp fs-1">close</span>
+            </button>
+        </div>
+        <div id="anomalyModalBody" class="anomaly-drawer-body">
+            <!-- Контент генерируется через JS -->
+        </div>
+    </div>
+
+    <!-- Command Palette Modal -->
+    <div id="commandPalette" class="palette-modal">
+        <div class="palette-content">
+            <div class="palette-search">
+                <span class="material-symbols-sharp">search</span>
+                <input type="text" id="paletteInput" placeholder="Что вы ищете? (базы, серверы, пользователи...)"
+                    autocomplete="off">
+            </div>
+            <div id="paletteResults" class="palette-results"></div>
+            <div class="palette-footer palette-footer-text">
+                <span><kbd>↑↓</kbd> Навигация</span>
+                <span><kbd>Enter</kbd> Перейти</span>
+                <span><kbd>Esc</kbd> Закрыть</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="js/app.js"></script>
+</body>
+
+</html>
