@@ -34,7 +34,6 @@ public class MonitoringWorker(
     private readonly ConcurrentDictionary<string, int> _clusterErrorState = new(StringComparer.OrdinalIgnoreCase);
     private readonly SemaphoreSlim _clusterSemaphore = new(12);
 
-    // Кастомные метрики цикла мониторинга (A-6)
     private static readonly Meter _meter = new("OneSMonitor.MonitoringWorker", "1.0.0");
     private static readonly Histogram<double> _cycleDurationMs = _meter.CreateHistogram<double>(
         "monitoring.cycle.duration.ms", unit: "ms", description: "Duration of monitoring cycle");
@@ -93,7 +92,6 @@ public class MonitoringWorker(
                 var hostTask = needHostData ? Task.Run(async () => {
                     var svcs = await systemProvider.GetServiceStatusesAsync(host, cluster.Environment, ct);
                     if (svcs.Any()) {
-                        // Исключаем RAS из основного списка (они идут в rasServices)
                         foreach (var s in svcs.Where(s => !s.ServiceName.Contains("ras", StringComparison.OrdinalIgnoreCase) && 
                                                         !s.DisplayName.Contains("ras", StringComparison.OrdinalIgnoreCase))) 
                             allSvcs.Add(s); 
@@ -116,10 +114,8 @@ public class MonitoringWorker(
                 
                 await hostTask;
 
-                // Сбор статуса самой службы RAS после того, как hostTask завершился и allSvcs заполнился
                 var rasHost = cluster.HostName;
                 var rasPort = cluster.RasPort;
-                // Легкий поиск RAS: только по службам текущего хоста (исходный список из кэша или свежий)
                 if (!_serverServiceCache.TryGetValue(rasHost, out var hostSvcs)) hostSvcs = new List<ServiceStatus>();
                 
                 var rasSvc = hostSvcs.FirstOrDefault(s => s.ServiceName.Contains(rasPort.ToString()) || 
@@ -131,7 +127,7 @@ public class MonitoringWorker(
                 rasServices.Add(new RasServiceInfo {
                     Server = rasHost,
                     Port = rasPort,
-                    ClusterName = cluster.Server, // Используем строку подключения как идентификатор кластера
+                    ClusterName = cluster.Server,
                     State = rasSvc?.State ?? "Unknown",
                     Status = (rasSvc?.Status == 1 && res.ClusterAvailable) ? 1 : 0,
                     Message = res.ClusterAvailable ? null : (res.ErrorMessage ?? "Cluster logical connection failed"),
@@ -141,7 +137,6 @@ public class MonitoringWorker(
 
                 if (res.ClusterAvailable)
                 {
-                    // Фильтруем исключённые из мониторинга базы
                     var filteredDbs = _config.ExcludedDatabases?.Count > 0
                         ? res.Databases.Where(d => !_config.ExcludedDatabases.Contains(d.Name, StringComparer.OrdinalIgnoreCase)).ToList()
                         : res.Databases;
@@ -167,14 +162,10 @@ public class MonitoringWorker(
             {
                 bool isNewHost = processedHosts.TryAdd(host, 0);
 
-                // Всегда получаем лицензионные службы (licenceOnly=true), даже если хост уже обработан как кластер.
-                // При обработке кластера службы получаются без фильтра лицензий, поэтому лицензионные службы
-                // могут быть не найдены. Этот запрос гарантирует, что все лицензионные службы будут обнаружены.
                 var svcs = await systemProvider.GetServiceStatusesAsync(host, "ALL", ct, licenceOnly: true);
                 if (svcs.Any()) { foreach (var s in svcs) allSvcs.Add(s); _serverServiceCache[host] = svcs; }
                 else if (_serverServiceCache.TryGetValue(host, out var cached)) { foreach (var s in cached) allSvcs.Add(s); _clusterErrorState[host] = 1; }
 
-                // Метрики сервера получаем только если хост ещё не был обработан (чтобы избежать дублирования)
                 if (isNewHost)
                 {
                     var metrics = await systemProvider.GetServerMetricsAsync(host, ct);
@@ -204,15 +195,10 @@ public class MonitoringWorker(
             finally { _clusterSemaphore.Release(); }
         }));
 
-        // === Backend Stability: Snapshot Merge & Alerts ===
-        // Если какой-то хост/кластер не ответил, мы берем его данные из кэша, 
-        // но только если в текущем цикле этот хост помечен как проблемный.
-        
         var finalDbs = allDbs.ToList();
         var finalSvcs = allSvcs.ToList();
         var finalMetrics = allMetrics.ToList();
 
-        // === O(1) merge: строим HashSet сразу, без Any() в цикле ===
         var existingDbKeys  = new HashSet<(string, string)>(finalDbs.Select(d => (d.Server, d.Name)),     EqualityComparer<(string,string)>.Default);
         var existingSvcKeys = new HashSet<(string, string)>(finalSvcs.Select(s => (s.Server, s.ServiceName)), EqualityComparer<(string,string)>.Default);
 
@@ -235,7 +221,6 @@ public class MonitoringWorker(
                 finalMetrics.Add(cachedM);
         }
 
-        // РАСЧЕТ АЛЕРТОВ И ПРОВЕРКА ДОСТУПНОСТИ БД
         var accessibilityTasks = finalDbs.Select(db => dbAccessibility.CheckAccessibilityAsync(db, ct));
         await Task.WhenAll(accessibilityTasks);
 
@@ -254,7 +239,6 @@ public class MonitoringWorker(
             .Select(g => new { AppId = g.Key, Count = g.Count(), Environment = g.First().Environment })
             .ToList();
 
-        // === Health Score для Timeline ===
         int errorDbsCount  = finalDbs.Count(d => d.Status == 0);
         int errorSvcsCount = finalSvcs.Count(s => s.Status == 0);
         int critAlerts     = finalMetrics.Sum(m => (m.CriticalAlerts?.Count ?? 0));
@@ -265,6 +249,9 @@ public class MonitoringWorker(
         healthScore = Math.Max(0, Math.Min(100, healthScore));
         int totalAlerts    = errorDbsCount + errorSvcsCount + critAlerts;
         healthTimeline.Record(healthScore, totalAlerts);
+
+        var appServiceData = await GetAppServiceData(ct);
+        var rasList = rasServices.ToList();
 
         var payload = new Dictionary<string, object?>
         {
@@ -277,8 +264,8 @@ public class MonitoringWorker(
             ["ServerMetrics"] = finalMetrics,
             ["ClusterStatus"] = clusterStatus.ToDictionary(),
             ["ZabbixConfig"] = alertConfig,
-            ["RasServices"] = rasServices.ToList(),
-            ["AppService"] = await GetAppServiceData(ct),
+            ["RasServices"] = rasList,
+            ["AppService"] = appServiceData,
             ["ZabbixStatus"] = zabbixReport.GetStatusPayload(),
             ["ExcludedDatabases"] = _config.ExcludedDatabases,
             ["LicenceServers"] = _config.LicenceServers,
@@ -290,7 +277,6 @@ public class MonitoringWorker(
         stateService.SetLastStatus(payload);
         await hubContext.Clients.All.SendAsync("UpdateFullStatus", payload, ct);
 
-        // Отправка в Zabbix вынесена в фоновый Task — не блокирует следующий цикл при таймаутах
         var cycleDuration = sw.Elapsed.TotalSeconds;
         var clusterErrorSnapshot = new ConcurrentDictionary<string, int>(_clusterErrorState);
         _clusterErrorState.Clear();
@@ -301,11 +287,12 @@ public class MonitoringWorker(
             {
                 await zabbixReport.ReportAsync(new MonitoringReportContext(
                     finalDbs, finalSvcs, procsList, sessList, locksList,
-                    finalMetrics, clusterStatus.ToDictionary(), clusterErrorSnapshot, cycleDuration), ct);
+                    finalMetrics, clusterStatus.ToDictionary(), clusterErrorSnapshot, cycleDuration,
+                    rasList, appServiceData, 0, healthScore, totalAlerts), ct);
             }
             catch (Exception ex) { logger.LogWarning(ex, "Ошибка отправки в Zabbix"); }
         }, ct);
-        // A-6: Запись метрик цикла
+
         _cycleDurationMs.Record(sw.ElapsedMilliseconds);
         _cycleTotal.Add(1);
         _cycleDatabasesGauge.Record(finalDbs.Count);

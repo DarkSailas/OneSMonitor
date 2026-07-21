@@ -1,5 +1,5 @@
 {
-  "Description": "Настройки интеграции с Zabbix. Внимание: метрики применяются ко всем контурам (PROD и DEV), кроме блокировок баз, которые активны только для PROD.",
+  "Description": "Настройки интеграции с Zabbix. Все алерты и проблемы из системы транслируются в Zabbix мгновенно при критических сбоях.",
   "CriticalAlerts": {
     "trackLocks": true,
     "trackRestarts": true,
@@ -19,7 +19,7 @@
     "diskCriticalThresholdPct": 95.0,
     "diskCriticalDurationMin": 0,
     "excludedDisks": [
-      "kz-s-app01:P:"
+      "srv01:P:"
     ]
   },
   "Metrics": {
@@ -29,7 +29,39 @@
         "PROD",
         "DEV"
       ],
-      "description": "Общие счетчики: базы, ошибки, сессии, службы, процессы"
+      "description": "Общие счетчики: базы, ошибки, сессии, службы, процессы. Ключи: 1c.databases.errors, 1c.databases.inaccessible, 1c.services.errors, 1c.ras.errors, 1c.workresources.errors, 1c.health.score, 1c.health.total_alerts"
+    },
+    "DatabaseAccessibility": {
+      "enabled": true,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Проверка доступности сетевых портов СУБД (MSSQL/PostgreSQL) по каждой базе. Ключ: 1c.db.accessible[{#DBNAME}] (1=доступна, 0=ошибка подключения). Мгновенный отсыл без задержки."
+    },
+    "RasServices": {
+      "enabled": true,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Статусы служб удалённого администраирования 1С (RAS). Ключи: 1c.ras.status[{#RASHOST},{#RASPORT}], 1c.ras.errors. LLD: 1c.ras.discovery."
+    },
+    "DumpMonitoring": {
+      "enabled": true,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Отслеживание дампов аварийного завершения процессов 1С (.dmp). Ключи: 1c.dumps.count, 1c.dump.detected[{#FILENAME}]."
+    },
+    "WorkResources": {
+      "enabled": true,
+      "environments": [
+        "PROD",
+        "DEV"
+      ],
+      "description": "Мониторинг терминальных серверов/RemoteApp. Ключи: 1c.workresource.rdp.status[{#WRHOST}] (1=Open, 0=Closed/Offline), 1c.workresource.sessions.active[{#WRHOST}], 1c.workresources.errors. LLD: 1c.workresources.discovery."
     },
     "HungSessions": {
       "enabled": true,
@@ -37,7 +69,7 @@
         "PROD",
         "DEV"
       ],
-      "description": "Зависшие сессии (более 24 часов)"
+      "description": "Зависшие сессии (более 24 часов). Ключ: 1c.sessions.hung"
     },
     "Licenses": {
       "enabled": true,
@@ -53,7 +85,7 @@
         "PROD",
         "DEV"
       ],
-      "description": "Детальные счетчики по каждой базе (сессии, соединения, блокировки)"
+      "description": "Детальные счетчики по каждой базе (сессии, соединения, блокировки). Ключи: 1c.db.status[{#DBNAME}], 1c.db.sessions[{#DBNAME}], 1c.db.sessions.heavy[{#DBNAME}], 1c.db.sessions.idle[{#DBNAME}]"
     },
     "ServiceStatus": {
       "enabled": true,
@@ -61,7 +93,7 @@
         "PROD",
         "DEV"
       ],
-      "description": "Статусы конкретных служб 1С на серверах"
+      "description": "Статусы конкретных служб 1С на серверах. Ключи: 1c.service.status[{#HOST},{#SERVICE}], 1c.service.pid, 1c.service.restarted"
     },
     "SystemMetrics": {
       "enabled": true,
@@ -77,7 +109,7 @@
         "PROD",
         "DEV"
       ],
-      "description": "Состояние дисков: свободное место в Гб и агрегированный статус (1c.server.disk.status)"
+      "description": "Состояние дисков: свободное место в Гб и алерты (1c.server.disk.warning, 1c.server.disk.critical)"
     },
     "ProcessMemory": {
       "enabled": true,
@@ -87,21 +119,13 @@
       ],
       "description": "Потребление памяти процессами rphost, агрегированное по серверам (1c.rphost.memory.total)"
     },
-    "ProcessDetails": {
-      "enabled": false,
-      "environments": [
-        "PROD",
-        "DEV"
-      ],
-      "description": "Детальные метрики по каждому процессу rphost (memory, connections). Внимание: может генерировать много данных!"
-    },
     "ClusterAvailability": {
       "enabled": true,
       "environments": [
         "PROD",
         "DEV"
       ],
-      "description": "Доступность кластеров 1С (Liveness Probe)"
+      "description": "Доступность кластеров 1С. Ключ: 1c.cluster.status[{#RASADDR}] (1=OK, 0=Down)"
     },
     "IdleSessions": {
       "enabled": true,
@@ -109,7 +133,7 @@
         "PROD",
         "DEV"
       ],
-      "description": "Количество 'спящих' сессий (Idle > IdleSessionThresholdHours, по умолчанию 6ч). Настраивается в appsettings.json: IdleSessionThresholdHours."
+      "description": "Количество 'спящих' сессий (Idle > IdleSessionThresholdHours, по умолчанию 6ч)."
     },
     "LicenceServers": {
       "enabled": true,
@@ -124,7 +148,7 @@
         "PROD",
         "DEV"
       ],
-      "description": "Статус блокировок сессий и регламентных заданий по каждой базе. Ключи: 1c.db.sessions_lock[{#DBNAME}] (0=открыта, 1=заблокирована), 1c.db.jobs_lock[{#DBNAME}] (0=заданий разрешены, 1=заблокированы). LLD-прототип: 1c.databases.discovery. Триггер: last()=1 → Problem."
+      "description": "Статус блокировок сессий и регламентных заданий по каждой базе. Ключи: 1c.db.sessions_lock[{#DBNAME}] (0=открыта, 2=заблокирована), 1c.db.jobs_lock[{#DBNAME}] (0=разрешены, 2=заблокированы)."
     }
   }
 }

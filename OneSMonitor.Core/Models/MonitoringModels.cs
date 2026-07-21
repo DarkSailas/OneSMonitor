@@ -194,3 +194,11 @@ public class RasServiceInfo
     public string Environment { get; set; } = "PROD";
 }
 public class AppServiceInfo : ServiceStatus { }
+
+public class DumpEventInfo
+{
+    public string FilePath { get; set; } = string.Empty;
+    public string FileName { get; set; } = string.Empty;
+    public long SizeBytes { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
